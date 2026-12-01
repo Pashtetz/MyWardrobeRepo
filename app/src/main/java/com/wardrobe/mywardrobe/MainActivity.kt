@@ -60,10 +60,11 @@ class MainActivity : ComponentActivity() {
 fun MainScreen() {
     val wardrobeViewModel: WardrobeViewModel = koinViewModel()
     val settingsViewModel: SettingsViewModel = koinViewModel()
+    val aiStylistViewModel: AiStylistViewModel = koinViewModel()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
-    val tabs = listOf("Гардероб 👕", "Чемодан 💼")
+    val tabs = listOf("Гардероб 👕", "Чемодан 💼", "AI-Стилист ✨")
 
     Scaffold(
         topBar = {
@@ -102,6 +103,7 @@ fun MainScreen() {
                 when (selectedTab) {
                     0 -> CatalogScreen(viewModel = wardrobeViewModel)
                     1 -> SuitcaseScreen(viewModel = wardrobeViewModel)
+                    2 -> AiStylistScreen(viewModel = aiStylistViewModel)
                 }
             }
         }

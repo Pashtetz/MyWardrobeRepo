@@ -19,6 +19,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildTypes {
@@ -34,6 +38,11 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 }
 
@@ -79,4 +88,25 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
+
+    implementation(libs.llamacpp.kotlin)
+}
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("NativeLibs")) {
+        doLast {
+            outputs.files.forEach { root ->
+                if (root.exists()) {
+                    root.walkTopDown()
+                        .filter { it.isFile && it.name == "librnllama_v8.so" }
+                        .forEach { v8File ->
+                            val v82File = v8File.parentFile.resolve("librnllama_v8_2.so")
+                            if (v82File.exists()) {
+                                v8File.copyTo(v82File, overwrite = true)
+                                println("Patched ${v82File.name} with ARMv8.0-compatible librnllama_v8.so")
+                            }
+                        }
+                }
+            }
+        }
+    }
 }

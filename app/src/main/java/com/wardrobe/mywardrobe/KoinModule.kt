@@ -9,18 +9,25 @@ val appModule = module {
     single { SettingsDataStore(androidContext()) }
     single { SettingsRepository(get()) }
 
-    // Room Database & DAO
+    // Room Database & DAOs
     single { WardrobeDatabase.getDatabase(androidContext()) }
     single { get<WardrobeDatabase>().wardrobeDao() }
+    single { get<WardrobeDatabase>().aiOutfitDao() }
 
     // Network
     single { RetrofitClient.api }
     single { WardrobeRemoteDataSource(get()) }
 
-    // Repository получает и DAO, и Remote
+    // Repository
     single { WardrobeRepository(get(), get()) }
+
+    // On-Device LLM (Lab 5)
+    single { DeviceCompatibilityChecker(androidContext()) }
+    single<LlmRepository> { LlmRepositoryImpl(androidContext().contentResolver, get()) }
+    factory { GenerateOutfitUseCase(get(), get(), get()) }
 
     // ViewModels
     viewModel { SettingsViewModel(get()) }
     viewModel { WardrobeViewModel(get()) }
+    viewModel { AiStylistViewModel(androidContext().contentResolver, get(), get(), get(), get()) }
 }
