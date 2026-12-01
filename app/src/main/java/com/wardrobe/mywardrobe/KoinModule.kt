@@ -26,8 +26,13 @@ val appModule = module {
     single<LlmRepository> { LlmRepositoryImpl(androidContext().contentResolver, get()) }
     factory { GenerateOutfitUseCase(get(), get(), get()) }
 
+    // Voice STT + TTS (Lab 6)
+    factory<VoiceRepository> { VoiceRepositoryImpl(androidContext()) }
+    factory { ParseVoiceLuggageUseCase(get()) }
+
     // ViewModels
     viewModel { SettingsViewModel(get()) }
     viewModel { WardrobeViewModel(get()) }
     viewModel { AiStylistViewModel(androidContext().contentResolver, get(), get(), get(), get()) }
+    viewModel { VoiceViewModel(get(), get(), get()) }
 }

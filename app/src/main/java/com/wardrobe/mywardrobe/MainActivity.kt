@@ -61,10 +61,11 @@ fun MainScreen() {
     val wardrobeViewModel: WardrobeViewModel = koinViewModel()
     val settingsViewModel: SettingsViewModel = koinViewModel()
     val aiStylistViewModel: AiStylistViewModel = koinViewModel()
+    val voiceViewModel: VoiceViewModel = koinViewModel()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettings by remember { mutableStateOf(false) }
-    val tabs = listOf("Гардероб 👕", "Чемодан 💼", "AI-Стилист ✨")
+    val tabs = listOf("Шкаф 👕", "Багаж 💼", "AI ✨", "Голос 🎙️")
 
     Scaffold(
         topBar = {
@@ -96,7 +97,7 @@ fun MainScreen() {
                         Tab(
                             selected = selectedTab == index,
                             onClick = { selectedTab = index },
-                            text = { Text(title) }
+                            text = { Text(title, maxLines = 1) }
                         )
                     }
                 }
@@ -104,6 +105,10 @@ fun MainScreen() {
                     0 -> CatalogScreen(viewModel = wardrobeViewModel)
                     1 -> SuitcaseScreen(viewModel = wardrobeViewModel)
                     2 -> AiStylistScreen(viewModel = aiStylistViewModel)
+                    3 -> VoiceScreen(
+                        voiceViewModel = voiceViewModel,
+                        wardrobeViewModel = wardrobeViewModel
+                    )
                 }
             }
         }

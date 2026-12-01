@@ -65,7 +65,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Статус локальной модели и проверка совместимости
+        // 1. Статус умного стилиста
         item {
             ModelStatusCard(
                 compatibility = compatibility,
@@ -76,7 +76,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
             )
         }
 
-        // 2. Параметры генерации образа (Вариант 8)
+        // 2. Параметры поездки
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -84,7 +84,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        "AI-Стилист: параметры поездки",
+                        "Подбор образа в поездку",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -103,7 +103,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
                         }
                     }
 
-                    Text("Погода / сезон", style = MaterialTheme.typography.labelLarge)
+                    Text("Погода и сезон", style = MaterialTheme.typography.labelLarge)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -132,7 +132,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Дней: ${days.roundToInt()}",
+                                "Длительность: ${days.roundToInt()} дн.",
                                 style = MaterialTheme.typography.labelLarge
                             )
                             Slider(
@@ -180,7 +180,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
                             ) {
                                 Icon(Icons.Default.Stop, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Остановить генерацию")
+                                Text("Остановить")
                             }
                         } else {
                             Button(
@@ -218,7 +218,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
                                     },
                                     enabled = !isModelLoading
                                 ) {
-                                    Icon(Icons.Default.Refresh, contentDescription = "Без кэша")
+                                    Icon(Icons.Default.Refresh, contentDescription = "Обновить вариант")
                                 }
                             }
                         }
@@ -227,12 +227,12 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
             }
         }
 
-        // 3. Результат генерации (Loading / Success / Error + Fallback)
+        // 3. Результат подбора
         item {
             GenerationResultCard(state = generationState)
         }
 
-        // 4. Кэш сохранённых образов (Room)
+        // 4. Сохранённые образы
         if (cachedOutfits.isNotEmpty()) {
             item {
                 Row(
@@ -241,7 +241,7 @@ fun AiStylistScreen(viewModel: AiStylistViewModel) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "История образов (Кэш БД · ${cachedOutfits.size})",
+                        "Сохранённые образы (${cachedOutfits.size})",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -309,19 +309,14 @@ private fun ModelStatusCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                "On-Device LLM (Qwen-2.5-1.5B GGUF)",
+                "Умный стилист",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
 
-            Text(
-                "Устройство: ${compatibility.primaryAbi} • RAM ${"%.1f".format(compatibility.totalRamGb)} ГБ (свободно ${"%.1f".format(compatibility.availRamGb)} ГБ)",
-                style = MaterialTheme.typography.bodySmall
-            )
-
-            compatibility.warningMessage?.let { warning ->
+            compatibility.warningMessage?.let {
                 Text(
-                    warning,
+                    "На устройстве мало свободной памяти, подбор может занять чуть больше времени.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -329,27 +324,27 @@ private fun ModelStatusCard(
 
             when (modelLoadState) {
                 ModelLoadState.NotLoaded ->
-                    Text("Модель не выбрана. Выберите .gguf файл с устройства (работает полностью офлайн).")
+                    Text("Файл помощника ещё не подключён. Выберите его на устройстве — стилист работает полностью без интернета.")
                 ModelLoadState.CheckingCompatibility ->
-                    Text("Проверка совместимости устройства…")
+                    Text("Подготовка…")
                 is ModelLoadState.Loading -> {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Text("Загрузка ${modelLoadState.modelName} в память…")
+                        Text("Загрузка помощника…")
                     }
                 }
                 is ModelLoadState.Loaded ->
                     Text(
-                        "Готова к работе: ${modelLoadState.modelName} (ctx #${modelLoadState.contextId})",
+                        "Стилист готов к работе",
                         fontWeight = FontWeight.Medium
                     )
                 is ModelLoadState.Incompatible ->
-                    Text("Устройство несовместимо: ${modelLoadState.reason}")
+                    Text("Это устройство не поддерживает автономного стилиста. Доступен базовый подбор по шкафу.")
                 is ModelLoadState.Error ->
-                    Text("Ошибка загрузки: ${modelLoadState.message}")
+                    Text("Не удалось открыть файл: ${modelLoadState.message}")
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -359,14 +354,14 @@ private fun ModelStatusCard(
                 ) {
                     Icon(Icons.Default.FolderOpen, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
-                    Text("Выбрать .gguf")
+                    Text("Выбрать файл")
                 }
 
                 if (hasSavedUri && modelLoadState !is ModelLoadState.Loaded &&
                     modelLoadState !is ModelLoadState.Loading && compatibility.isSupported
                 ) {
                     OutlinedButton(onClick = onReloadModel) {
-                        Text("Загрузить сохранённую")
+                        Text("Подключить")
                     }
                 }
             }
@@ -380,8 +375,7 @@ private fun GenerationResultCard(state: AiGenerationState) {
         AiGenerationState.Idle -> {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    "Выберите параметры поездки и нажмите «Подобрать образ». " +
-                            "Если модель не загружена, сработает резервный подбор по вашему гардеробу.",
+                    "Выберите параметры поездки и нажмите «Подобрать образ».",
                     modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -397,7 +391,7 @@ private fun GenerationResultCard(state: AiGenerationState) {
                 ) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(
-                        if (state.partialText.isBlank()) "Локальная модель формирует образ…"
+                        if (state.partialText.isBlank()) "Стилист собирает образ…"
                         else state.partialText,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -417,8 +411,7 @@ private fun GenerationResultCard(state: AiGenerationState) {
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = if (state.isFromCache) "Из кэша Room БД"
-                            else "Сгенерировано локально (On-Device)",
+                            text = if (state.isFromCache) "Из истории" else "Подобрано для вас",
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
@@ -440,7 +433,7 @@ private fun GenerationResultCard(state: AiGenerationState) {
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "LLM недоступна: ${state.message}",
+                        state.message,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
