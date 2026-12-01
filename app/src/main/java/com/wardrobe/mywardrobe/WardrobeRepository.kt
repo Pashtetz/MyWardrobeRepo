@@ -1,10 +1,70 @@
 package com.wardrobe.mywardrobe
 
-class WardrobeRepository {
-    private val wardrobeItems = mutableListOf<UiItem>()
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
-    init {
-        // ЗИМА (25 вещей)
+class WardrobeRepository(
+    private val dao: WardrobeDao,
+    private val remote: WardrobeRemoteDataSource = WardrobeRemoteDataSource()
+) {
+
+    // Реактивный поток для UI: любое изменение в БД автоматически обновит экран
+    val itemsFlow: Flow<List<UiItem>> = dao.getAllItemsFlow().map { entities ->
+        entities.map { it.toUiItem() }
+    }
+
+    // Инициализация: если БД пуста, заполняем хардкодом (оффлайн-режим при первом запуске)
+    suspend fun initDatabaseIfNeeded() {
+        if (dao.getCount() == 0) {
+            val hardcoded = buildHardcodedItems()
+            dao.insertItems(hardcoded.map { it.toEntity() })
+        }
+    }
+
+    // Синхронизация с сервером: обновляет серверные поля, сохраняя локальные статусы пользователя
+    suspend fun syncWithServer() {
+        try {
+            val remoteItems = remote.itemsFlow().first()
+            val currentEntities = dao.getAllItemsFlow().first()
+            val currentMap = currentEntities.associateBy { it.id }
+
+            val toInsert = remoteItems.map { uiItem ->
+                val existing = currentMap[uiItem.id]
+                ItemEntity(
+                    id = uiItem.id,
+                    name = uiItem.name,
+                    lookName = uiItem.lookName,
+                    season = uiItem.season,
+                    weightGrams = uiItem.weightGrams,
+                    tagsString = uiItem.tags.joinToString(","),
+                    isUserCreated = false,
+                    status = existing?.status ?: "В шкафу" // Сохраняем старый статус!
+                )
+            }
+            dao.insertItems(toInsert)
+        } catch (e: Exception) {
+            // Нет сети — ничего не делаем, работаем на локальных данных (harcoded уже в БД)
+            // Это и есть offline-first поведение
+        }
+    }
+
+    suspend fun updateItemStatus(itemId: String, newStatus: String) {
+        dao.updateStatus(itemId, newStatus)
+    }
+
+    suspend fun deleteItem(itemId: String) {
+        dao.deleteItem(itemId)
+    }
+
+    suspend fun insertLocalItem(item: UiItem) {
+        dao.insertItems(listOf(item.copy(isLocal = true).toEntity()))
+    }
+
+    // Фолбэк на случай отсутствия сети при самом первом запуске — все 100 вещей
+    private fun buildHardcodedItems(): List<UiItem> {
+        val items = mutableListOf<UiItem>()
+
         val winterTemplates = listOf(
             Triple("Зимняя куртка пуховик", 1800, listOf("mountains", "casual")),
             Triple("Лыжный комбинезон", 2100, listOf("mountains")),
@@ -33,10 +93,9 @@ class WardrobeRepository {
             Triple("Утепленные джинсы", 650, listOf("casual"))
         )
         winterTemplates.forEachIndexed { i, item ->
-            wardrobeItems.add(UiItem("W_${i+1}", item.first, "В шкафу", "Зимний лук ${i/3 + 1}", "Зима", item.second, item.third))
+            items.add(UiItem("W_${i+1}", item.first, "В шкафу", "Зимний лук ${i/3 + 1}", "Зима", item.second, item.third))
         }
 
-        // ВЕСНА (25 вещей)
         val springTemplates = listOf(
             Triple("Ветровка легкая", 450, listOf("casual", "sport")),
             Triple("Кроссовки демисезонные", 850, listOf("casual", "mountains", "sport")),
@@ -65,10 +124,9 @@ class WardrobeRepository {
             Triple("Водолазка хлопковая", 250, listOf("business", "casual"))
         )
         springTemplates.forEachIndexed { i, item ->
-            wardrobeItems.add(UiItem("SP_${i+1}", item.first, "В шкафу", "Весенний лук ${i/3 + 1}", "Весна", item.second, item.third))
+            items.add(UiItem("SP_${i+1}", item.first, "В шкафу", "Весенний лук ${i/3 + 1}", "Весна", item.second, item.third))
         }
 
-        // ЛЕТО (25 вещей)
         val summerTemplates = listOf(
             Triple("Шорты карго пляжные", 280, listOf("beach", "casual")),
             Triple("Шлепанцы резиновые", 220, listOf("beach")),
@@ -97,10 +155,9 @@ class WardrobeRepository {
             Triple("Мини-юбка летняя", 180, listOf("casual"))
         )
         summerTemplates.forEachIndexed { i, item ->
-            wardrobeItems.add(UiItem("SU_${i+1}", item.first, "В шкафу", "Летний лук ${i/3 + 1}", "Лето", item.second, item.third))
+            items.add(UiItem("SU_${i+1}", item.first, "В шкафу", "Летний лук ${i/3 + 1}", "Лето", item.second, item.third))
         }
 
-        // ОСЕНЬ (25 вещей)
         val autumnTemplates = listOf(
             Triple("Осеннее плотное пальто", 1450, listOf("business")),
             Triple("Ботинки кожаные высокие", 1150, listOf("casual", "business")),
@@ -129,9 +186,9 @@ class WardrobeRepository {
             Triple("Кардиган на пуговицах", 480, listOf("business", "casual"))
         )
         autumnTemplates.forEachIndexed { i, item ->
-            wardrobeItems.add(UiItem("A_${i+1}", item.first, "В шкафу", "Осенний лук ${i/3 + 1}", "Осень", item.second, item.third))
+            items.add(UiItem("A_${i+1}", item.first, "В шкафу", "Осенний лук ${i/3 + 1}", "Осень", item.second, item.third))
         }
-    }
 
-    fun getAllItems(): List<UiItem> = wardrobeItems
+        return items
+    }
 }

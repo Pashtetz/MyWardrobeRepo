@@ -7,5 +7,6 @@ data class UiItem(
     val lookName: String,
     val season: String,
     val weightGrams: Int = 300,
-    val tags: List<String> = emptyList()
+    val tags: List<String> = emptyList(),
+    val isLocal: Boolean = false // true для вещей, созданных пользователем
 )
